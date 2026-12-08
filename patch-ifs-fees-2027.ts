@@ -1,39 +1,45 @@
-// Updates the IFS published fee schedule for the 2027 Social Security
-// representative payee caps.
+// Rewrites the IFS published fee schedule: correct 2027 figures, and a
+// structure a client can actually read.
 //
-// IFS received the annual letter from Social Security: the 2027 caps are $59
-// per month, and $110 for a beneficiary with a drug or alcohol condition who
-// cannot manage their own benefits. Confirmed independently against the
-// Federal Register notice of 26 Oct 2026 (FR 2026-21796, "Cost-of-Living
-// Increase and Other Determinations for 2027"), which sets exactly those two
-// figures from a 3.6% COLA applied to 2026's $57 and $106.
+// ─── Where the numbers come from ─────────────────────────────────────────
+// IFS received Form SSA-L252-SM (11-2026), dated 1 Dec 2026, scanned to
+// docs/20261208100709056.pdf. Confirmed against the Federal Register notice of
+// 26 Oct 2026 (FR 2026-21796), a 3.6% COLA on 2026's $57 and $106.
 //
-// ─── Why the new text names both years ───────────────────────────────────
-// The caps apply to the JANUARY 2027 payment, not to December 2026. Simply
-// swapping $57 for $59 would make this page wrong for the rest of December,
-// and scheduling the swap for Jan 1 would leave a deadline for someone to
-// miss. Naming both years is correct in both windows and needs no follow-up —
-// it just becomes historical, the same annual edit this line always needed.
+// The letter's own wording is "a fee of up to 10 percent of the total monthly
+// benefits, up to a maximum amount of $59.00 per month". So the 10% rule is
+// not an interpretation — it is how SSA states it, and a page quoting only the
+// dollar cap overstates the fee for every client whose benefit is under $590.
 //
-// ─── Two corrections beyond the new numbers ──────────────────────────────
-// 1. The old text read "$57 per month", a flat figure. SSA's rule is the
-//    LESSER of 10% of the monthly benefit or the cap, so the page overstated
-//    the fee for every client whose benefit is under $570 — on a page read by
-//    people living on disability income. Now stated as the lesser of the two.
-// 2. The higher substance-use cap was never published at all (2026's was
-//    $106). It is disclosed here using SSA's own conditional framing, because
-//    it is not automatic: SSA must first determine both that the condition
-//    exists and that the beneficiary cannot manage their own benefits. Eric
-//    chose that framing over a flat "$110 for beneficiaries with a substance
-//    use condition" on 4 Dec 2026, so it cannot read as a surcharge aimed at
-//    people in recovery.
+// The letter says the $110 begins December 2026 but that "this increase should
+// be taken from the payment you receive in January 2027", so January is the
+// date given here: it is the one a client would act on.
 //
-// ─── Why this patches one span and re-reads first ────────────────────────
+// ─── Why this replaces one paragraph with seven blocks ───────────────────
+// The old fee text was a single 70-word italic paragraph sitting directly
+// beneath the "Guardianship" h4, which means a client scanning the page read
+// representative payee fees as guardianship fees. It now gets its own "Fees"
+// heading and a bulleted list, so each of the three fee structures is a
+// separate line.
+//
+// Three things are stated that the old copy left out, each of them a
+// correction rather than an addition:
+//
+//   - that the fee is capped at 10% of the benefit, so a smaller benefit means
+//     a smaller fee. Stated plainly because the cap is the part that protects
+//     low-benefit clients, and a bare "$59" hides it.
+//   - that the fee is deducted from the benefit rather than billed. Clients
+//     reading a fee schedule reasonably fear a bill arriving.
+//   - that the $110 maximum applies ONLY where SSA has made a determination.
+//     Without "only", a reader with a substance use history assumes it applies
+//     to them.
+//
+// ─── Why this reads the live document first ──────────────────────────────
 // The live document has DRIFTED from the archived patch-program-content.ts
 // that first wrote it: the script says a $350 guardianship startup fee, live
-// says $500. So this reads the current block, asserts the fee text is the one
-// it expects, and rewrites only the `ifs-h-6` span — it never replays a
-// remembered document and never touches the other blocks.
+// says $500. Rebuilding from the file would quietly cut that fee by $150. So
+// this reads the current array, asserts the fee block is one it recognises,
+// and splices — it never replays a remembered document.
 //
 // Run (staging):
 //   SANITY_STUDIO_DATASET=staging pnpm sanity exec patch-ifs-fees-2027.ts --with-user-token
@@ -52,15 +58,15 @@ if (dataset === 'production' && process.env.CONFIRM_PRODUCTION !== 'yes') {
 }
 
 const DOC_ID = 'program-financial-services'
-const BLOCK_KEY = 'ifs-h-6'
+const OLD_KEY = 'ifs-h-6' // the single fee paragraph being replaced
+const NEW_HEAD_KEY = 'ifs-fee-h' // marks the document as already restructured
 
 // Texts this script is willing to replace. Anything else means someone edited
 // the line in the Studio and we stop rather than clobber their work.
 //
-// [0] is production as the archived script left it. [1] is the first draft
-// staged on 4 Dec, written from the Federal Register before the SSA letter
-// arrived — superseded, but staging still holds it, so the script must accept
-// it or it could never correct its own earlier output.
+// [0] is production as the archived script left it. [1] and [2] are drafts
+// staged on 4 and 8 Dec; staging still holds one of them, so the script must
+// accept its own earlier output or it could never correct it.
 const KNOWN_PRIOR = [
   'Fees: Representative Payee — $57 per month for 2026 (set annually by the ' +
     'Social Security Administration). VA Fiduciary Fee — a percentage of the ' +
@@ -75,49 +81,90 @@ const KNOWN_PRIOR = [
     "their own benefits. VA Fiduciary Fee — a percentage of the veteran's " +
     'benefit, set by the VA. Guardianship — $500 startup fee plus $50 per hour. ' +
     'No sliding scale available.',
-]
 
-// Wording taken from the SSA letter itself (Form SSA-L252-SM (11-2026), dated
-// 1 Dec 2026, addressed to The Joseph Center), scanned to
-// docs/20261208100709056.pdf. Two things the letter changed from the draft
-// above:
-//
-// 1. "up to 10 percent ... up to a maximum amount of $59.00 per month" is SSA's
-//    own construction, so the fee is stated that way rather than as "the lesser
-//    of". This is the phrasing that was going to the IFS supervisor as an open
-//    question; the letter answers it.
-// 2. The letter's test for the higher cap is "beneficiaries entitled to
-//    disability benefits who have a drug addiction and/or alcoholism
-//    condition" — it does NOT include the "incapable of managing benefits"
-//    clause the draft carried over from the Federal Register. The letter is
-//    what IFS operates from, so its criteria are what the page states.
-//
-// The letter says the $110 begins December 2026 but that "this increase should
-// be taken from the payment you receive in January 2027", so January is the
-// date that matters to a client reading this and the only one given here.
-const NEW_TEXT =
   'Fees: Representative Payee — up to 10% of the total monthly benefit, to a ' +
-  'maximum set each year by the Social Security Administration. The maximum ' +
-  'is $57 per month through December 2026. From the January 2027 payment it ' +
-  'rises to $59, or $110 where Social Security has determined that a ' +
-  'beneficiary entitled to disability benefits has a drug addiction or ' +
-  "alcoholism condition. VA Fiduciary Fee — a percentage of the veteran's " +
-  'benefit, set by the VA. Guardianship — $500 startup fee plus $50 per hour. ' +
-  'No sliding scale available.'
+    'maximum set each year by the Social Security Administration. The maximum ' +
+    'is $57 per month through December 2026. From the January 2027 payment it ' +
+    'rises to $59, or $110 where Social Security has determined that a ' +
+    'beneficiary entitled to disability benefits has a drug addiction or ' +
+    "alcoholism condition. VA Fiduciary Fee — a percentage of the veteran's " +
+    'benefit, set by the VA. Guardianship — $500 startup fee plus $50 per hour. ' +
+    'No sliding scale available.',
+]
 
 interface Span {
   _key: string
-  _type: string
-  marks?: string[]
+  _type: 'span'
+  marks: string[]
   text: string
 }
 interface Block {
   _key: string
-  _type: string
-  style?: string
-  markDefs?: unknown[]
+  _type: 'block'
+  style: string
+  listItem?: 'bullet'
+  level?: number
+  markDefs: unknown[]
   children: Span[]
 }
+
+const block = (
+  key: string,
+  text: string,
+  opts: { style?: string; marks?: string[]; bullet?: boolean } = {}
+): Block => ({
+  _key: key,
+  _type: 'block',
+  style: opts.style ?? 'normal',
+  ...(opts.bullet ? { listItem: 'bullet' as const, level: 1 } : {}),
+  markDefs: [],
+  children: [{ _key: `${key}s`, _type: 'span', marks: opts.marks ?? [], text }],
+})
+
+const NEW_BLOCKS: Block[] = [
+  block(NEW_HEAD_KEY, 'Fees', { style: 'h4' }),
+
+  block(
+    'ifs-fee-lead',
+    'Representative payee fees are set each year by the Social Security ' +
+      'Administration. The fee is taken out of the monthly benefit we receive ' +
+      'on your behalf — it is not billed to you separately.'
+  ),
+
+  block(
+    'ifs-fee-payee',
+    'Representative Payee — up to 10% of the monthly benefit, to a maximum of ' +
+      '$57 per month through December 2026. From the January 2027 payment the ' +
+      'maximum is $59. Because the fee is capped at 10%, a smaller benefit ' +
+      'means a smaller fee.',
+    { bullet: true }
+  ),
+
+  block(
+    'ifs-fee-daa',
+    'A higher maximum of $110 per month applies only where Social Security has ' +
+      'determined that someone receiving disability benefits has a drug ' +
+      'addiction or alcoholism condition.',
+    { bullet: true }
+  ),
+
+  block(
+    'ifs-fee-va',
+    "VA Fiduciary Fee — a percentage of the veteran's benefit, set by the VA.",
+    { bullet: true }
+  ),
+
+  block('ifs-fee-guard', 'Guardianship — $500 startup fee, then $50 per hour.', {
+    bullet: true,
+  }),
+
+  block(
+    'ifs-fee-note',
+    'No sliding scale is available. If you ever have a question about a fee, ' +
+      'ask us — or call Social Security directly at 1-800-772-1213.',
+    { marks: ['em'] }
+  ),
+]
 
 async function run() {
   console.log(`Patching IFS fees on dataset: ${dataset}`)
@@ -129,23 +176,23 @@ async function run() {
   }
 
   const content = (doc.howWeHelpContent ?? []) as Block[]
-  const idx = content.findIndex((b) => b._key === BLOCK_KEY)
+
+  if (content.some((b) => b._key === NEW_HEAD_KEY)) {
+    console.log('  = already restructured, nothing to do')
+    return
+  }
+
+  const idx = content.findIndex((b) => b._key === OLD_KEY)
   if (idx < 0) {
     console.error(
-      `Block ${BLOCK_KEY} is gone from ${DOC_ID}. The fee line may have been ` +
-        'restructured in the Studio — patch it by hand.'
+      `Block ${OLD_KEY} is gone from ${DOC_ID} and the new "Fees" heading is ` +
+        'not there either. The section was restructured by hand — patch it in ' +
+        'the Studio.'
     )
     process.exit(1)
   }
 
-  const block = content[idx]
-  const current = block.children.map((c) => c.text).join('')
-
-  if (current === NEW_TEXT) {
-    console.log('  = already patched, nothing to do')
-    return
-  }
-
+  const current = content[idx].children.map((c) => c.text).join('')
   if (!KNOWN_PRIOR.includes(current)) {
     console.error(
       '\nThe live fee text is not one this script knows how to replace, so it\n' +
@@ -156,30 +203,20 @@ async function run() {
     process.exit(1)
   }
 
-  // Collapse to a single em span. The block already is one span; writing it
-  // this way keeps that true if a Studio edit ever splits it.
-  const patched: Block = {
-    ...block,
-    children: [
-      {
-        _key: `${BLOCK_KEY}s`,
-        _type: 'span',
-        marks: ['em'],
-        text: NEW_TEXT,
-      },
-    ],
+  const next = [...content.slice(0, idx), ...NEW_BLOCKS, ...content.slice(idx + 1)]
+  await client.patch(DOC_ID).set({ howWeHelpContent: next }).commit()
+
+  console.log(`  ✓ replaced ${OLD_KEY} with ${NEW_BLOCKS.length} blocks\n`)
+  for (const b of NEW_BLOCKS) {
+    const prefix = b.style === 'h4' ? '## ' : b.listItem ? '  • ' : '  '
+    console.log(prefix + b.children[0].text)
   }
-
-  await client.patch(DOC_ID).set({ [`howWeHelpContent[${idx}]`]: patched }).commit()
-
-  console.log(`  ✓ rewrote ${BLOCK_KEY}`)
-  console.log(`\n${NEW_TEXT}\n`)
 
   // No deploy needed. ProgramPage.vue fetches the program document from the
   // Sanity CDN on mount (it has its own fetch + slug watcher rather than the
-  // useSanity composable), so this line is live to visitors as soon as it is
-  // committed here. Only the build-time SEO head injection would need a
-  // rebuild, and the fee text is body copy, not metadata.
+  // useSanity composable), so this is live to visitors as soon as it commits.
+  // Only the build-time SEO head injection would need a rebuild, and this is
+  // body copy, not metadata.
   console.log('\nLive immediately — ProgramPage fetches Sanity at runtime, no deploy.')
 }
 
