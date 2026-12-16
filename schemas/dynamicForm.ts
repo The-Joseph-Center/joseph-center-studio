@@ -8,6 +8,31 @@ import { HiClipboardDocumentList } from 'react-icons/hi2';
 //
 // Used for seasonal forms (Easter Basket, Angel Tree) and any future
 // editor-managed form that doesn't need bespoke server logic.
+// Both boxes below name a question on this same form. They are free text, and
+// a value that matches no question fails silently: the dashboard looks it up,
+// finds nothing, and reports zero. That is exactly how the Angel Tree cap came
+// to hold the string "98" — the number from the box beside it — while the
+// estimate it feeds read as nothing for the whole of December.
+//
+// Checked, not constrained to a dropdown: the questions are edited in the same
+// document, so a name can legitimately be typed before the question it points
+// at exists. A warning says so without blocking the save.
+const namesAQuestion = (Rule: any) =>
+  Rule.custom((value: unknown, context: any) => {
+    if (typeof value !== 'string' || value.trim() === '') return true;
+    const names: string[] = (context?.document?.fields ?? [])
+      .map((f: { name?: string }) => f?.name)
+      .filter(Boolean);
+    if (names.includes(value.trim())) return true;
+    return (
+      `No question on this form is called "${value}". ` +
+      (names.length
+        ? `The questions are: ${names.join(', ')}.`
+        : 'This form has no questions yet.') +
+      ' This box takes the name of a question, not a number.'
+    );
+  }).warning();
+
 export default defineType({
   name: 'dynamicForm',
   title: 'Dynamic Form',
@@ -75,6 +100,7 @@ export default defineType({
           description:
             'The field name whose numbers are added up — e.g. "childrenCount". Leave blank to count sign-ups instead of people. One sign-up is a family, so these are very different numbers.',
           type: 'string',
+          validation: namesAQuestion,
         }),
         defineField({
           name: 'alreadyCounted',
@@ -90,6 +116,7 @@ export default defineType({
           description:
             'Only to help decide the figure above: the sign-ups with no count are added up by this answer instead and reported in the dashboard. Never used to close the form — counting adults as children would shut the sign-up early and turn families away.',
           type: 'string',
+          validation: namesAQuestion,
         }),
         defineField({
           name: 'fullMessage',
