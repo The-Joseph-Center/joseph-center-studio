@@ -12,20 +12,20 @@
     "reset:home:production": "SANITY_STUDIO_DATASET=production sanity exec reset-page-home.ts --with-user-token"
   },
   "dependencies": {
-    "@sanity/icons": "^3.7.4",
-    "@sanity/ui": "^2.16.22",
-    "@sanity/vision": "^5.26.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-icons": "^5.4.0",
-    "sanity": "^5.26.0",
+    "@sanity/icons": "^3.8.0",
+    "@sanity/ui": "^2.16.29",
+    "@sanity/vision": "^5.31.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
+    "sanity": "^5.31.2",
     "sanity-plugin-icon-picker": "^4.0.0",
-    "styled-components": "^6.1.15"
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0",
-    "dotenv": "^16.4.0",
-    "typescript": "~5.7.0"
+    "@types/react": "^19.3.4",
+    "dotenv": "^16.6.1",
+    "typescript": "~5.7.3"
   },
   "pnpm": {
     "overrides": {
@@ -34,7 +34,9 @@
       "undici": "^7.29.0",
       "ws": "^8.21.3",
       "postcss": "^8.5.26",
-      "nanoid": "^3.3.18"
+      "nanoid": "^3.3.18",
+      "prismjs": "^1.30.0",
+      "js-yaml@3": "^3.15.2"
     }
   },
   "packageManager": "pnpm@10.33.2"

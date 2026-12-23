@@ -1,4 +1,4 @@
-import { defineType, defineField } from 'sanity';
+import { defineType, defineField, type PreviewValue } from 'sanity';
 import { HiCalendarDays } from 'react-icons/hi2';
 
 // Schema mirrors the production dataset's `events` shape (plural, lowercase
@@ -124,7 +124,7 @@ export default defineType({
     select: { title: 'title', date: 'date', featured: 'featured', media: 'image' },
     // The raw field is an ISO timestamp — "2026-12-25T22:39:00.000Z" — which is
     // unreadable in a list of events and carries a time nobody chose.
-    prepare: ({ title, date, featured, media }: { title?: string; date?: string; featured?: boolean; media?: unknown }) => {
+    prepare: ({ title, date, featured, media }: { title?: string; date?: string; featured?: boolean; media?: PreviewValue['media'] }) => {
       const d = date ? new Date(date) : null;
       const when = d && !Number.isNaN(d.getTime())
         ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })
