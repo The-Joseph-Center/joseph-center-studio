@@ -3,7 +3,7 @@
 //
 // ─── Where the numbers come from ─────────────────────────────────────────
 // IFS received Form SSA-L252-SM (11-2026), dated 1 Dec 2026, scanned to
-// docs/20261208100709056.pdf. Confirmed against the Federal Register notice of
+// docs/programs/ifs-rep-payee-fees-2027-federal-register.pdf. Confirmed against the Federal Register notice of
 // 26 Oct 2026 (FR 2026-21796), a 3.6% COLA on 2026's $57 and $106.
 //
 // The letter's own wording is "a fee of up to 10 percent of the total monthly
